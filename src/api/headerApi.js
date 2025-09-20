@@ -73,7 +73,7 @@ async function extractMailsThunderbirdConversation(window) {
 
   /**
    * Extracts the email address from a popup.
-   * 
+   *
    * @param {HTMLElement} popup - The popup element.
    * @returns {string|null} - The email address or null if not found.
    */
@@ -121,7 +121,8 @@ async function installConversation(window, payload) {
       let wrongAvatar = popup.querySelector(".autoprofilepictureimg");
       if (wrongAvatar) {
         wrongAvatar.classList.remove("autoprofilepictureimg");
-        wrongAvatar.src = "chrome://messenger/skin/addressbook/icons/contact-generic.svg";
+        wrongAvatar.src =
+          "chrome://messenger/skin/addressbook/icons/contact-generic.svg";
       }
       return;
     }
@@ -188,7 +189,7 @@ async function installConversation(window, payload) {
   });
 
   let popupsWithMostCommonLeftValue = popupValues.filter(
-    (popup) => popup.left === mostCommonLeftValue
+    (popup) => popup.left === mostCommonLeftValue,
   );
 
   let messageList = document.getElementById("messageList");
@@ -304,6 +305,7 @@ function installCss(window) {
     margin-inline-end: 1px;
     color: light-dark(#71717a, #a1a1aa);
     margin-top: 1px;
+    padding: 4px;
   }
   .recipient-avatar.no-avatar {
     background-color: light-dark(#d4d4d8, #52525b);
@@ -318,9 +320,18 @@ function installCss(window) {
   .card-layout {
     --placeholder-margin: 4px;
   }
+  .card-layout .recipient-avatar {
+    margin-right: 8px;
+    position: relative;
+    align-self: center;
+  }
   /* Compact layout */
   .card-layout[style="height: 60px;"] {
     --placeholder-margin: 1px;
+  }
+  .card-layout[style="height: 60px;"] .recipient-avatar {
+    padding: 2px;
+    margin-right: 6px;
   }
   .card-container > .thread-card-column:first-child:not(:has(.recipient-avatar)) {
     margin-right: calc(var(--recipient-avatar-size) + var(--placeholder-margin));
@@ -351,7 +362,7 @@ function installCss(window) {
 
 /**
  * Uninstalls CSS styles for avatars.
- * 
+ *
  * @param {Object} window - The window object.
  */
 function uninstallCss(window) {
@@ -441,7 +452,10 @@ function installOnRow(document, urlOrObj, row, temporary) {
     } else {
       let correspondantColumn = row.querySelector(".correspondentcol-column");
       if (correspondantColumn) {
-        correspondantColumn.insertBefore(recipientAvatar, correspondantColumn.firstChild);
+        correspondantColumn.insertBefore(
+          recipientAvatar,
+          correspondantColumn.firstChild,
+        );
       }
     }
   }
@@ -513,7 +527,8 @@ function removeAvatarFromRow(row) {
  */
 function getExpandedDummyRowsNumber(threadTree, maxIndex) {
   const MSG_VIEW_FLAG_DUMMY = 0x20000000;
-  let dummyRows = 0, previousRowDummy = false;
+  let dummyRows = 0,
+    previousRowDummy = false;
   for (let i = 0; i < maxIndex; i++) {
     if (Boolean(threadTree._view.getFlagsAt(i) & MSG_VIEW_FLAG_DUMMY)) {
       previousRowDummy = true;
@@ -542,21 +557,26 @@ function installInboxList(window, urls, rows, offset, temporary) {
   let nbInstalled = 0;
 
   let threadTree = document.getElementById("threadTree");
-  const isGroupedBySort = threadTree.getAttribute("data-show-grouped-by-sort") === "true";
+  const isGroupedBySort =
+    threadTree.getAttribute("data-show-grouped-by-sort") === "true";
 
   if (isGroupedBySort) {
-
     // filter out rows that have data-properties="dummy" and aria-expanded="true"
     let removedRows = [];
     rows = new Map([...rows].sort((a, b) => a[0] - b[0]));
     const minRowKey = Math.min(...rows.keys());
-    rows = new Map([...rows].filter(([key, value]) => {
-      if (value.getAttribute("data-properties") === "dummy" && value.getAttribute("aria-expanded") === "true") {
-        removedRows.push([key, value]);
-        return false;
-      }
-      return true;
-    }));
+    rows = new Map(
+      [...rows].filter(([key, value]) => {
+        if (
+          value.getAttribute("data-properties") === "dummy" &&
+          value.getAttribute("aria-expanded") === "true"
+        ) {
+          removedRows.push([key, value]);
+          return false;
+        }
+        return true;
+      }),
+    );
 
     const removedRowsKeys = removedRows.map(([key, value]) => key);
 
@@ -565,13 +585,17 @@ function installInboxList(window, urls, rows, offset, temporary) {
 
     const indexShift = minRowKey - hiddenDummyRows;
 
-    rows = new Map([...rows].map(([key, value], index) => {
-      if (removedRowsKeys.includes(key - 1)) {
-        let [, removedRow] = removedRows.find(([index, value]) => index === key-1);
-        return [index + indexShift, [removedRow, value]];
-      }
-      return [index + indexShift, value];
-    }));
+    rows = new Map(
+      [...rows].map(([key, value], index) => {
+        if (removedRowsKeys.includes(key - 1)) {
+          let [, removedRow] = removedRows.find(
+            ([index, value]) => index === key - 1,
+          );
+          return [index + indexShift, [removedRow, value]];
+        }
+        return [index + indexShift, value];
+      }),
+    );
   }
 
   for (let i = 0; i < urls.length; i++) {
@@ -628,12 +652,9 @@ const EVENTS_TO_LISTEN = [
   "scroll",
   "change",
   "drop",
-  "click"
+  "click",
 ];
-const EVENTS_TABLE_TO_LISTEN = [
-  "thread-changed",
-  "sort-changed"
-]
+const EVENTS_TABLE_TO_LISTEN = ["thread-changed", "sort-changed"];
 const INITIALS_TIMEOUT = 500;
 const INBOX_LIST_TIMEOUT = 1000;
 
@@ -676,7 +697,11 @@ async function handleInboxList(window, payload, threadTree, offset) {
     installInboxList(window, payload, threadTree._rows, offset, false);
 
     if (offset < 15) {
-      const eventType = await initializeAllEventListeners(threadTree, payload.length, window);
+      const eventType = await initializeAllEventListeners(
+        threadTree,
+        payload.length,
+        window,
+      );
       await new Promise((resolve) => window.setTimeout(resolve, 100));
       return { status: "needReprint", eventType: eventType };
     } else {
@@ -690,7 +715,7 @@ async function handleInboxList(window, payload, threadTree, offset) {
 
 /**
  * Initializes event listeners on the thread tree.
- * 
+ *
  * @param {Object} threadTree - The thread tree object.
  * @param {number} payloadLength - The length of the payload.
  * @param {Object} window - The window object.
@@ -711,12 +736,14 @@ async function initializeAllEventListeners(threadTree, payloadLength, window) {
 
 /**
  * Checks if all avatars are installed on the thread tree.
- * 
+ *
  * @param {Object} table - The table or threadTree element.
  * @returns {boolean} - Returns true if all avatars are installed, otherwise false.
  */
 function areAvatarsInstalled(table) {
-  let rows = table.querySelectorAll('tr[is="thread-row"], tr[is="thread-card"]');
+  let rows = table.querySelectorAll(
+    'tr[is="thread-row"], tr[is="thread-card"]',
+  );
   for (let row of rows) {
     let recipientAvatar = row.querySelector(".recipient-avatar");
     if (!recipientAvatar) {
@@ -751,9 +778,12 @@ function setupEventListeners(threadTree, eventsToListen, window) {
 
     const observer = new window.MutationObserver((mutations) => {
       for (const mutation of mutations) {
-        if (mutation.target.classList.contains("recipient-avatar") || 
-            mutation.target.classList.contains("contactInitials") || 
-            (mutation.target.alt && mutation.target.alt.includes("Auto Profile Picture"))) {
+        if (
+          mutation.target.classList.contains("recipient-avatar") ||
+          mutation.target.classList.contains("contactInitials") ||
+          (mutation.target.alt &&
+            mutation.target.alt.includes("Auto Profile Picture"))
+        ) {
           // mutations caused by the extension
           continue;
         }
@@ -767,7 +797,11 @@ function setupEventListeners(threadTree, eventsToListen, window) {
         }
       }
     });
-    observer.observe(threadTree, { childList: true, subtree: true, attributes: true });
+    observer.observe(threadTree, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+    });
 
     for (const event of eventsToListen) {
       threadTree.removeEventListener(event, handleEvent);
@@ -847,7 +881,7 @@ var headerApi = class extends ExtensionCommon.ExtensionAPI {
           tabId,
           urlJSON = "{}",
           offset = 0,
-          initials = false
+          initials = false,
         ) {
           const payload = JSON.parse(urlJSON);
           const { nativeTab } = context.extension.tabManager.get(tabId);
@@ -889,16 +923,20 @@ var headerApi = class extends ExtensionCommon.ExtensionAPI {
 
         /**
          * Installs event listeners on the inbox list.
-         * 
+         *
          * @param {number} tabId - The tab ID.
          */
         async installEventListeners(tabId) {
           let { nativeTab } = context.extension.tabManager.get(tabId);
           let window = getContentWindow(nativeTab);
           let threadTree = window.threadTree;
-          const eventType = await initializeAllEventListeners(threadTree, 0, window);
+          const eventType = await initializeAllEventListeners(
+            threadTree,
+            0,
+            window,
+          );
           return eventType;
-        }
+        },
       },
     };
   }
